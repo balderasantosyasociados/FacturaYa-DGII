@@ -1,0 +1,6 @@
+{
+  "name": "FacturaYa DGII",
+  "description": "Sistema guiado con IA gratuita para afiliación al Facturador Gratuito de la DGII, carga de evidencias, nombramiento de representante legal full 100/100 y emisión de facturas electrónicas e-CF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

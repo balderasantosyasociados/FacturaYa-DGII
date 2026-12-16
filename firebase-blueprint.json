@@ -1,0 +1,206 @@
+{
+  "entities": {
+    "CompanyOnboardingProfile": {
+      "title": "CompanyOnboardingProfile",
+      "description": "Expediente de afiliación al Facturador Gratuito DGII y nombramiento de representante legal full 100/100.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "rnc": { "type": "string", "minLength": 9, "maxLength": 11, "pattern": "^[0-9]{9,11}$" },
+        "razonSocial": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "nombreComercial": { "type": "string", "maxLength": 180 },
+        "actividadEconomica": { "type": "string", "maxLength": 180 },
+        "regimenTributario": {
+          "type": "string",
+          "enum": ["Ordinario", "RST - Régimen Simplificado de Tributación", "Zona Franca / Especial"]
+        },
+        "provincia": { "type": "string", "maxLength": 80 },
+        "direccionFiscal": { "type": "string", "maxLength": 250 },
+        "telefonoEmpresa": { "type": "string", "maxLength": 40 },
+        "correoNotificaciones": { "type": "string", "maxLength": 120 },
+        "repNombre": { "type": "string", "maxLength": 150 },
+        "repCedula": { "type": "string", "maxLength": 20 },
+        "repCargo": { "type": "string", "maxLength": 100 },
+        "repEmail": { "type": "string", "maxLength": 120 },
+        "repTelefono": { "type": "string", "maxLength": 40 },
+        "repFacultadFull": { "type": "boolean" },
+        "repPoderNumero": { "type": "string", "maxLength": 80 },
+        "repCartaAceptada": { "type": "boolean" },
+        "repFechaNombramiento": { "type": "string", "maxLength": 40 },
+        "ofvValidado": { "type": "boolean" },
+        "firmaDigitalLista": { "type": "boolean" },
+        "secuenciaInicialEcf": { "type": "string", "maxLength": 40 },
+        "status": {
+          "type": "string",
+          "enum": ["borrador", "en_revision", "afiliado_full"]
+        },
+        "currentStep": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "rnc",
+        "razonSocial",
+        "regimenTributario",
+        "repFacultadFull",
+        "repCartaAceptada",
+        "ofvValidado",
+        "firmaDigitalLista",
+        "status",
+        "currentStep",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EvidenceDocument": {
+      "title": "EvidenceDocument",
+      "description": "Evidencia documental cargada por el contribuyente (Cédula, Registro Mercantil, Acta, RNC, Soporte de Pago) y resultado de verificación IA.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tipo": {
+          "type": "string",
+          "enum": ["cedula_frontal", "cedula_reverso", "registro_mercantil", "acta_nombramiento", "certificacion_rnc", "soporte_pago"]
+        },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "mimeType": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fileSizeBytes": { "type": "integer" },
+        "estadoValidacion": {
+          "type": "string",
+          "enum": ["cargado", "verificado_ia", "observacion"]
+        },
+        "resumenIa": { "type": "string", "maxLength": 1000 },
+        "datosExtraidos": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "tipo",
+        "fileName",
+        "mimeType",
+        "fileSizeBytes",
+        "estadoValidacion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ElectronicInvoice": {
+      "title": "ElectronicInvoice",
+      "description": "Comprobante Fiscal Electrónico (e-CF) emitido en el Facturador Gratuito DGII.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eNcf": { "type": "string", "minLength": 13, "maxLength": 13, "pattern": "^E[0-9]{12}$" },
+        "tipoEcf": {
+          "type": "string",
+          "enum": ["E31", "E32", "E44", "E45"]
+        },
+        "tipoNombre": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "emisorRnc": { "type": "string", "minLength": 9, "maxLength": 11, "pattern": "^[0-9]{9,11}$" },
+        "emisorRazonSocial": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "compradorRnc": { "type": "string", "maxLength": 20 },
+        "compradorNombre": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "fechaEmision": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "moneda": {
+          "type": "string",
+          "enum": ["DOP", "USD"]
+        },
+        "subtotal": { "type": "number" },
+        "itbisTotal": { "type": "number" },
+        "total": { "type": "number" },
+        "codigoSeguridad": { "type": "string", "minLength": 4, "maxLength": 12 },
+        "trackIdDgii": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "estadoDgii": {
+          "type": "string",
+          "enum": ["Aceptado", "Aceptado Condicional", "En Proceso"]
+        },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "eNcf",
+        "tipoEcf",
+        "tipoNombre",
+        "emisorRnc",
+        "emisorRazonSocial",
+        "compradorNombre",
+        "fechaEmision",
+        "moneda",
+        "subtotal",
+        "itbisTotal",
+        "total",
+        "codigoSeguridad",
+        "trackIdDgii",
+        "estadoDgii",
+        "items",
+        "createdAt"
+      ]
+    },
+    "ServiceActivationRequest": {
+      "title": "ServiceActivationRequest",
+      "description": "Registro de pago RD$15,000 o solicitud de activación (Cliente, Colaborador o Gratis) sujeta a aprobación del Lic. Pedro Baldera.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "rnc": { "type": "string", "minLength": 9, "maxLength": 11, "pattern": "^[0-9]{9,11}$" },
+        "razonSocial": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "repNombre": { "type": "string", "maxLength": 150 },
+        "repTelefono": { "type": "string", "maxLength": 40 },
+        "planAmountDop": { "type": "integer" },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Transferencia Bancaria", "Depósito", "Solicitud Cortesía / Colaborador"]
+        },
+        "paymentReference": { "type": "string", "maxLength": 120 },
+        "paymentReceiptName": { "type": "string", "maxLength": 180 },
+        "paymentReceiptSummary": { "type": "string", "maxLength": 600 },
+        "approvalStatus": {
+          "type": "string",
+          "enum": ["pendiente_pago", "en_validacion", "aprobado_full", "rechazado"]
+        },
+        "approvalTier": {
+          "type": "string",
+          "enum": ["pendiente", "cliente_pagado", "colaborador", "aprobado_gratis"]
+        },
+        "adminNotes": { "type": "string", "maxLength": 500 },
+        "approvedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "clientEmail",
+        "rnc",
+        "razonSocial",
+        "planAmountDop",
+        "paymentMethod",
+        "approvalStatus",
+        "approvalTier",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/onboarding/{docId}": {
+      "schema": { "$ref": "#/entities/CompanyOnboardingProfile" },
+      "description": "Perfil privado de afiliación DGII y nombramiento de representante legal del contribuyente."
+    },
+    "/users/{userId}/evidences/{evidenceId}": {
+      "schema": { "$ref": "#/entities/EvidenceDocument" },
+      "description": "Metadatos y resultados de análisis IA de las evidencias documentales cargadas por el usuario."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/ElectronicInvoice" },
+      "description": "Historial privado de comprobantes fiscales electrónicos (e-CF) emitidos por el contribuyente."
+    },
+    "/serviceRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ServiceActivationRequest" },
+      "description": "Solicitudes de activación y soporte de pago RD$15,000 revisadas y aprobadas por el administrador Lic. Pedro Baldera."
+    }
+  }
+}

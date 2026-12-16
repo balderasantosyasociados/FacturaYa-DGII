@@ -1,0 +1,194 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    // Entity Validators
+    function isValidProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'rnc', 'razonSocial', 'regimenTributario',
+          'repFacultadFull', 'repCartaAceptada', 'ofvValidado',
+          'firmaDigitalLista', 'status', 'currentStep', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'rnc', 'razonSocial', 'nombreComercial', 'actividadEconomica',
+          'regimenTributario', 'provincia', 'direccionFiscal', 'telefonoEmpresa',
+          'correoNotificaciones', 'repNombre', 'repCedula', 'repCargo', 'repEmail',
+          'repTelefono', 'repFacultadFull', 'repPoderNumero', 'repCartaAceptada',
+          'repFechaNombramiento', 'ofvValidado', 'firmaDigitalLista',
+          'secuenciaInicialEcf', 'status', 'currentStep', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.rnc is string && data.rnc.size() >= 9 && data.rnc.size() <= 11 && data.rnc.matches('^[0-9]{9,11}$')
+        && data.razonSocial is string && data.razonSocial.size() >= 2 && data.razonSocial.size() <= 180
+        && (!('nombreComercial' in data) || (data.nombreComercial is string && data.nombreComercial.size() <= 180))
+        && (!('actividadEconomica' in data) || (data.actividadEconomica is string && data.actividadEconomica.size() <= 180))
+        && data.regimenTributario is string && data.regimenTributario in ['Ordinario', 'RST - Régimen Simplificado de Tributación', 'Zona Franca / Especial']
+        && (!('provincia' in data) || (data.provincia is string && data.provincia.size() <= 80))
+        && (!('direccionFiscal' in data) || (data.direccionFiscal is string && data.direccionFiscal.size() <= 250))
+        && (!('telefonoEmpresa' in data) || (data.telefonoEmpresa is string && data.telefonoEmpresa.size() <= 40))
+        && (!('correoNotificaciones' in data) || (data.correoNotificaciones is string && data.correoNotificaciones.size() <= 120))
+        && (!('repNombre' in data) || (data.repNombre is string && data.repNombre.size() <= 150))
+        && (!('repCedula' in data) || (data.repCedula is string && data.repCedula.size() <= 20))
+        && (!('repCargo' in data) || (data.repCargo is string && data.repCargo.size() <= 100))
+        && (!('repEmail' in data) || (data.repEmail is string && data.repEmail.size() <= 120))
+        && (!('repTelefono' in data) || (data.repTelefono is string && data.repTelefono.size() <= 40))
+        && data.repFacultadFull is bool
+        && (!('repPoderNumero' in data) || (data.repPoderNumero is string && data.repPoderNumero.size() <= 80))
+        && data.repCartaAceptada is bool
+        && (!('repFechaNombramiento' in data) || (data.repFechaNombramiento is string && data.repFechaNombramiento.size() <= 40))
+        && data.ofvValidado is bool
+        && data.firmaDigitalLista is bool
+        && (!('secuenciaInicialEcf' in data) || (data.secuenciaInicialEcf is string && data.secuenciaInicialEcf.size() <= 40))
+        && data.status is string && data.status in ['borrador', 'en_revision', 'afiliado_full']
+        && data.currentStep is int && data.currentStep >= 1 && data.currentStep <= 5
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEvidence(data) {
+      return data.keys().hasAll([
+          'ownerId', 'tipo', 'fileName', 'mimeType', 'fileSizeBytes',
+          'estadoValidacion', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'tipo', 'fileName', 'mimeType', 'fileSizeBytes',
+          'estadoValidacion', 'resumenIa', 'datosExtraidos', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.tipo is string && data.tipo in ['cedula_frontal', 'cedula_reverso', 'registro_mercantil', 'acta_nombramiento', 'certificacion_rnc']
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 80
+        && data.fileSizeBytes is int && data.fileSizeBytes >= 1 && data.fileSizeBytes <= 15728640
+        && data.estadoValidacion is string && data.estadoValidacion in ['cargado', 'verificado_ia', 'observacion']
+        && (!('resumenIa' in data) || (data.resumenIa is string && data.resumenIa.size() <= 1000))
+        && (!('datosExtraidos' in data) || (data.datosExtraidos is string && data.datosExtraidos.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvoice(data) {
+      return data.keys().hasAll([
+          'ownerId', 'eNcf', 'tipoEcf', 'tipoNombre', 'emisorRnc', 'emisorRazonSocial',
+          'compradorNombre', 'fechaEmision', 'moneda', 'subtotal', 'itbisTotal',
+          'total', 'codigoSeguridad', 'trackIdDgii', 'estadoDgii', 'items', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'eNcf', 'tipoEcf', 'tipoNombre', 'emisorRnc', 'emisorRazonSocial',
+          'compradorRnc', 'compradorNombre', 'fechaEmision', 'moneda', 'subtotal',
+          'itbisTotal', 'total', 'codigoSeguridad', 'trackIdDgii', 'estadoDgii', 'items', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.eNcf is string && data.eNcf.size() == 13 && data.eNcf.matches('^E[0-9]{12}$')
+        && data.tipoEcf is string && data.tipoEcf in ['E31', 'E32', 'E44', 'E45']
+        && data.tipoNombre is string && data.tipoNombre.size() >= 1 && data.tipoNombre.size() <= 100
+        && data.emisorRnc is string && data.emisorRnc.size() >= 9 && data.emisorRnc.size() <= 11 && data.emisorRnc.matches('^[0-9]{9,11}$')
+        && data.emisorRazonSocial is string && data.emisorRazonSocial.size() >= 1 && data.emisorRazonSocial.size() <= 180
+        && (!('compradorRnc' in data) || (data.compradorRnc is string && data.compradorRnc.size() <= 20))
+        && data.compradorNombre is string && data.compradorNombre.size() >= 1 && data.compradorNombre.size() <= 180
+        && data.fechaEmision is string && data.fechaEmision.size() >= 1 && data.fechaEmision.size() <= 40
+        && data.moneda is string && data.moneda in ['DOP', 'USD']
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 1000000000
+        && data.itbisTotal is number && data.itbisTotal >= 0 && data.itbisTotal <= 1000000000
+        && data.total is number && data.total >= 0 && data.total <= 1000000000
+        && data.codigoSeguridad is string && data.codigoSeguridad.size() >= 4 && data.codigoSeguridad.size() <= 12
+        && data.trackIdDgii is string && data.trackIdDgii.size() >= 4 && data.trackIdDgii.size() <= 64
+        && data.estadoDgii is string && data.estadoDgii in ['Aceptado', 'Aceptado Condicional', 'En Proceso']
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 25
+        && data.items[0] is map
+        && data.items[0].descripcion is string && data.items[0].descripcion.size() >= 1 && data.items[0].descripcion.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    // User-Scoped Private Fiscal Records
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /onboarding/{docId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(docId);
+        allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(docId)
+          && isValidProfile(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(docId)
+          && isValidProfile(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'rnc', 'razonSocial', 'nombreComercial', 'actividadEconomica',
+            'regimenTributario', 'provincia', 'direccionFiscal', 'telefonoEmpresa',
+            'correoNotificaciones', 'repNombre', 'repCedula', 'repCargo', 'repEmail',
+            'repTelefono', 'repFacultadFull', 'repPoderNumero', 'repCartaAceptada',
+            'repFechaNombramiento', 'ofvValidado', 'firmaDigitalLista',
+            'secuenciaInicialEcf', 'status', 'currentStep', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(docId);
+      }
+
+      match /evidences/{evidenceId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(evidenceId);
+        allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(evidenceId)
+          && isValidEvidence(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(evidenceId)
+          && isValidEvidence(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'estadoValidacion', 'resumenIa', 'datosExtraidos', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(evidenceId);
+      }
+
+      match /invoices/{invoiceId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(invoiceId);
+        allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(invoiceId)
+          && isValidInvoice(incoming())
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(invoiceId);
+      }
+    }
+  }
+}
